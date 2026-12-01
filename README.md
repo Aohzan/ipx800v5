@@ -1,12 +1,15 @@
 # ipx800v5 integration for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 ![GitHub release (with filter)](https://img.shields.io/github/v/release/aohzan/ipx800v5) ![GitHub](https://img.shields.io/github/license/aohzan/ipx800v5) [![Donate](https://img.shields.io/badge/$-support-ff69b4.svg?style=flat)](https://github.com/sponsors/Aohzan) [![Marketplace](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+<!-- ha-marketplace:exclude-end -->
 
 This a _custom component_ for [Home Assistant](https://www.home-assistant.io/).
 The `ipx800v5` integration allows you to get information and control the [IPX800 v5 and its extensions](http://gce-electronics.com/).
 
 ![README en français](README.fr.md) :fr:
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace
@@ -18,6 +21,7 @@ Settings > Marketplace > search for "GCE IPX800 V5" > Install.
 ### Manually
 
 Copy `custom_components/ipx800v5` in `config/custom_components` of your Home Assistant (you must have `*.py` files in `config/custom_components/ipx800v5`).
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
