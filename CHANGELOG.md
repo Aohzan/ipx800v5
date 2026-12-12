@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.5.0](https://github.com/Aohzan/ipx800v5/compare/2.4.2...2.5.0) (2026-12-12)
+
+### Features
+
+* add the white mode to x-pwm rgbw lights ([57b9db8](https://github.com/Aohzan/ipx800v5/commit/57b9db8ce0377daa31ebf78b2e5188c23486faf8))
+
+### Bug Fixes
+
+* report the color of x-pwm lights at full brightness ([d17ef8c](https://github.com/Aohzan/ipx800v5/commit/d17ef8c268f9788dfe9ad626a794831869b80abc))
+
 ## [2.4.2](https://github.com/Aohzan/ipx800v5/compare/2.4.1...2.4.2) (2026-11-24)
 
 ### Bug Fixes
