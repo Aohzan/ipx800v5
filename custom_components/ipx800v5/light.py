@@ -23,6 +23,7 @@ from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_RGB_COLOR,
     ATTR_RGBW_COLOR,
+    ATTR_WHITE,
     ColorMode,
     LightEntity,
 )
@@ -473,12 +474,31 @@ class XPWMRGBLight(XPWMColorLight):
 
 
 class XPWMRGBWLight(XPWMColorLight):
-    """Representation of a RGBW light through 4 X-PWM channels."""
+    """Representation of a RGBW light through 4 X-PWM channels.
 
-    _attr_supported_color_modes = {ColorMode.RGBW}
-    _attr_color_mode = ColorMode.RGBW
+    The white channel alone is the white mode: without a color, Home Assistant
+    shows it like a dimmer, not as a pure white.
+    """
+
+    _attr_supported_color_modes = {ColorMode.RGBW, ColorMode.WHITE}
     _channel_count = 4
     _color_attr = ATTR_RGBW_COLOR
+
+    @property
+    def color_mode(self) -> ColorMode:
+        """Return white when only the white channel is lit."""
+        if any(self._levels[:3]):
+            return ColorMode.RGBW
+        return ColorMode.WHITE
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on the white channel alone in white mode, else the light."""
+        if ATTR_WHITE in kwargs:
+            await self._async_set_channels(
+                dict(zip(self._channels, (0, 0, 0, kwargs[ATTR_WHITE]), strict=True))
+            )
+        else:
+            await super().async_turn_on(**kwargs)
 
     @property
     def _white_channels(self) -> list[XPWM]:
