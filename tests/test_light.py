@@ -146,10 +146,15 @@ async def test_turn_off_then_on(
     assert _brightness_pct(hass) == 50
 
 
-async def test_rgb_brightness(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
-    """Test the brightness of a RGB light keeps its color."""
-    channel_ids = mock_ipx.extensions["xpwm"][0]["anaCommand_id"][:3]
-    for channel_id, level in zip(channel_ids, (100, 50, 0), strict=True):
+async def _setup_xpwm_color_light(
+    hass: HomeAssistant, mock_ipx: FakeIpxApi, light_type: str, levels: list[int]
+) -> tuple[str, list[int]]:
+    """Set up a color light on the first X-PWM channels at levels in percent.
+
+    Return its entity ID and the IDs of its channels.
+    """
+    channel_ids = mock_ipx.extensions["xpwm"][0]["anaCommand_id"][: len(levels)]
+    for channel_id, level in zip(channel_ids, levels, strict=True):
         mock_ipx.values[channel_id]["value"] = level
     config = {
         CONF_NAME: "IPX800 V5",
@@ -157,18 +162,31 @@ async def test_rgb_brightness(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None
         CONF_API_KEY: API_KEY,
         CONF_DEVICES: [
             {
-                CONF_NAME: "Bandeau RGB",
+                CONF_NAME: "Bandeau",
                 CONF_COMPONENT: "light",
                 CONF_EXT_TYPE: "xpwm",
                 CONF_EXT_NUMBER: 0,
-                "type": "xpwm_rgb",
-                "io_numbers": [1, 2, 3],
+                "type": light_type,
+                "io_numbers": list(range(1, len(levels) + 1)),
             }
         ],
     }
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: [config]})
     await hass.async_block_till_done()
-    entity_id = "light.xpwm_ndeg0_bandeau_rgb"
+    return "light.xpwm_ndeg0_bandeau", channel_ids
+
+
+def _sent_levels(mock_ipx: FakeIpxApi, channel_ids: list[int]) -> list[int | None]:
+    """Return the last level sent to each channel, None if none was sent."""
+    sent = {path: data["value"] for _, path, data in mock_ipx.requests}
+    return [sent.get(f"core/ana/{channel_id}") for channel_id in channel_ids]
+
+
+async def test_rgb_brightness(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
+    """Test the brightness of a RGB light keeps its color."""
+    entity_id, channel_ids = await _setup_xpwm_color_light(
+        hass, mock_ipx, "xpwm_rgb", [100, 50, 0]
+    )
 
     await hass.services.async_call(
         "light",
@@ -177,9 +195,73 @@ async def test_rgb_brightness(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None
         blocking=True,
     )
 
-    assert [data["value"] for _, _, data in mock_ipx.requests] == [50, 25, 0]
-    assert hass.states.get(entity_id).attributes["rgb_color"] == (128, 64, 0)
+    assert _sent_levels(mock_ipx, channel_ids) == [50, 25, 0]
+    assert hass.states.get(entity_id).attributes["rgb_color"] == (255, 128, 0)
     assert hass.states.get(entity_id).attributes["brightness"] == 128
+
+
+async def test_rgbw_dimmed_color(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
+    """Test the color of a dimmed RGBW light is at full brightness."""
+    entity_id, _ = await _setup_xpwm_color_light(
+        hass, mock_ipx, "xpwm_rgbw", [0, 0, 0, 12]
+    )
+
+    attributes = hass.states.get(entity_id).attributes
+    assert attributes["brightness"] == 31
+    assert attributes["rgbw_color"] == (0, 0, 0, 255)
+    assert attributes["rgb_color"] == (255, 255, 255)
+
+
+async def test_rgbw_off(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
+    """Test a RGBW light with every channel off."""
+    entity_id, _ = await _setup_xpwm_color_light(
+        hass, mock_ipx, "xpwm_rgbw", [0, 0, 0, 0]
+    )
+
+    state = hass.states.get(entity_id)
+    assert state.state == "off"
+    assert state.attributes["rgbw_color"] is None
+
+
+@pytest.mark.parametrize(
+    ("levels", "service_data", "expected"),
+    [
+        # The color at the current brightness
+        ([0, 0, 0, 12], {"rgbw_color": (255, 0, 0, 0)}, [12, 0, 0, 0]),
+        # The color at the brightness of the call
+        (
+            [0, 0, 0, 12],
+            {"rgbw_color": (255, 0, 0, 255), "brightness": 128},
+            [50, 0, 0, 50],
+        ),
+        # The color at the default brightness when off
+        ([0, 0, 0, 0], {"rgbw_color": (255, 128, 0, 0)}, [100, 50, 0, 0]),
+        # The brightness keeps the color
+        ([50, 0, 0, 25], {"brightness": 255}, [100, 0, 0, 50]),
+        # The brightness turns on the white channel only when off
+        ([0, 0, 0, 0], {"brightness": 128}, [None, None, None, 50]),
+    ],
+)
+async def test_rgbw_turn_on(
+    hass: HomeAssistant,
+    mock_ipx: FakeIpxApi,
+    levels: list[int],
+    service_data: dict,
+    expected: list[int | None],
+) -> None:
+    """Test the levels sent to turn on a RGBW light."""
+    entity_id, channel_ids = await _setup_xpwm_color_light(
+        hass, mock_ipx, "xpwm_rgbw", levels
+    )
+
+    await hass.services.async_call(
+        "light",
+        "turn_on",
+        {ATTR_ENTITY_ID: entity_id, **service_data},
+        blocking=True,
+    )
+
+    assert _sent_levels(mock_ipx, channel_ids) == expected
 
 
 async def test_yaml_transition_ignored(

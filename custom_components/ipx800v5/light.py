@@ -407,6 +407,19 @@ class XPWMColorLight(IpxDimmableLight):
         """Return the brightness from levels."""
         return max(self._levels)
 
+    @property
+    def _color(self) -> tuple[int, ...]:
+        """Return the levels scaled so that the strongest one is 255.
+
+        Home Assistant expects the color at full brightness, the intensity
+        being in the brightness only.
+        """
+        levels = self._levels
+        brightness = max(levels)
+        if brightness == 0:
+            return levels
+        return tuple(round(level * 255 / brightness) for level in levels)
+
     async def _async_set_channels(self, levels: dict[XPWM, float]) -> None:
         """Set the levels of channels, from 0 to 255."""
         levels_100 = {channel: scaleto100(level) for channel, level in levels.items()}
@@ -418,22 +431,26 @@ class XPWMColorLight(IpxDimmableLight):
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the light."""
         if self._color_attr in kwargs:
-            await self._async_set_channels(
-                dict(zip(self._channels, kwargs[self._color_attr], strict=True))
+            color = kwargs[self._color_attr]
+            # The brightness is 0 when off
+            brightness = kwargs.get(
+                ATTR_BRIGHTNESS, self.brightness or self._default_brightness
             )
         elif ATTR_BRIGHTNESS in kwargs and self.is_on:
-            ratio = kwargs[ATTR_BRIGHTNESS] / self.brightness
-            await self._async_set_channels(
-                {
-                    channel: level * ratio
-                    for channel, level in zip(self._channels, self._levels, strict=True)
-                }
-            )
+            color = self._color
+            brightness = kwargs[ATTR_BRIGHTNESS]
         else:
             brightness = kwargs.get(ATTR_BRIGHTNESS, self._default_brightness)
             await self._async_set_channels(
                 dict.fromkeys(self._white_channels, brightness)
             )
+            return
+        await self._async_set_channels(
+            {
+                channel: value * brightness / 255
+                for channel, value in zip(self._channels, color, strict=True)
+            }
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off the light."""
@@ -451,7 +468,7 @@ class XPWMRGBLight(XPWMColorLight):
     @property
     def rgb_color(self) -> tuple[int, int, int]:
         """Return the RGB color from RGB levels."""
-        red, green, blue = self._levels
+        red, green, blue = self._color
         return (red, green, blue)
 
 
@@ -471,7 +488,7 @@ class XPWMRGBWLight(XPWMColorLight):
     @property
     def rgbw_color(self) -> tuple[int, int, int, int]:
         """Return the RGBW color from RGBW levels."""
-        red, green, blue, white = self._levels
+        red, green, blue, white = self._color
         return (red, green, blue, white)
 
 
