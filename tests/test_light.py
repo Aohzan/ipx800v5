@@ -203,13 +203,25 @@ async def test_rgb_brightness(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None
 async def test_rgbw_dimmed_color(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
     """Test the color of a dimmed RGBW light is at full brightness."""
     entity_id, _ = await _setup_xpwm_color_light(
+        hass, mock_ipx, "xpwm_rgbw", [50, 0, 0, 25]
+    )
+
+    attributes = hass.states.get(entity_id).attributes
+    assert attributes["color_mode"] == "rgbw"
+    assert attributes["brightness"] == 128
+    assert attributes["rgbw_color"] == (255, 0, 0, 128)
+
+
+async def test_rgbw_white(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
+    """Test the white channel alone is the white mode, without a color."""
+    entity_id, _ = await _setup_xpwm_color_light(
         hass, mock_ipx, "xpwm_rgbw", [0, 0, 0, 12]
     )
 
     attributes = hass.states.get(entity_id).attributes
+    assert attributes["color_mode"] == "white"
     assert attributes["brightness"] == 31
-    assert attributes["rgbw_color"] == (0, 0, 0, 255)
-    assert attributes["rgb_color"] == (255, 255, 255)
+    assert attributes["rgb_color"] is None
 
 
 async def test_rgbw_off(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
@@ -238,6 +250,10 @@ async def test_rgbw_off(hass: HomeAssistant, mock_ipx: FakeIpxApi) -> None:
         ([0, 0, 0, 0], {"rgbw_color": (255, 128, 0, 0)}, [100, 50, 0, 0]),
         # The brightness keeps the color
         ([50, 0, 0, 25], {"brightness": 255}, [100, 0, 0, 50]),
+        # The brightness keeps the white mode
+        ([0, 0, 0, 12], {"brightness": 128}, [0, 0, 0, 50]),
+        # The white mode turns off the color
+        ([50, 0, 0, 0], {"white": 128}, [0, 0, 0, 50]),
         # The brightness turns on the white channel only when off
         ([0, 0, 0, 0], {"brightness": 128}, [None, None, None, 50]),
     ],
