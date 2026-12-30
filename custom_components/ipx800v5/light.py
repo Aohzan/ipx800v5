@@ -20,12 +20,9 @@ from pypx800v5 import (
 )
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_RGB_COLOR,
-    ATTR_RGBW_COLOR,
-    ATTR_WHITE,
     ColorMode,
     LightEntity,
+    LightServiceArgument,
 )
 from homeassistant.const import CONF_TYPE, Platform
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -278,11 +275,11 @@ class IpxOutputLight(IpxDimmableLight):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the light."""
-        if ATTR_BRIGHTNESS not in kwargs:
+        if LightServiceArgument.BRIGHTNESS not in kwargs:
             # Back to the last commanded level
             await self._async_command(self.control.on())
             return
-        level = scaleto100(kwargs[ATTR_BRIGHTNESS])
+        level = scaleto100(kwargs[LightServiceArgument.BRIGHTNESS])
         await self._async_set_levels(
             {self._level_id: level},
             self._async_set_level(level, turn_on=not self.is_on and level > 0),
@@ -348,7 +345,7 @@ class XPWMLight(IpxDimmableLight):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the light."""
-        level = scaleto100(kwargs.get(ATTR_BRIGHTNESS, 255))
+        level = scaleto100(kwargs.get(LightServiceArgument.BRIGHTNESS, 255))
         await self._async_set_levels(
             {self.control.ana_state_id: level}, self.control.set_level(level)
         )
@@ -435,13 +432,16 @@ class XPWMColorLight(IpxDimmableLight):
             color = kwargs[self._color_attr]
             # The brightness is 0 when off
             brightness = kwargs.get(
-                ATTR_BRIGHTNESS, self.brightness or self._default_brightness
+                LightServiceArgument.BRIGHTNESS,
+                self.brightness or self._default_brightness,
             )
-        elif ATTR_BRIGHTNESS in kwargs and self.is_on:
+        elif LightServiceArgument.BRIGHTNESS in kwargs and self.is_on:
             color = self._color
-            brightness = kwargs[ATTR_BRIGHTNESS]
+            brightness = kwargs[LightServiceArgument.BRIGHTNESS]
         else:
-            brightness = kwargs.get(ATTR_BRIGHTNESS, self._default_brightness)
+            brightness = kwargs.get(
+                LightServiceArgument.BRIGHTNESS, self._default_brightness
+            )
             await self._async_set_channels(
                 dict.fromkeys(self._white_channels, brightness)
             )
@@ -464,7 +464,7 @@ class XPWMRGBLight(XPWMColorLight):
     _attr_supported_color_modes = {ColorMode.RGB}
     _attr_color_mode = ColorMode.RGB
     _channel_count = 3
-    _color_attr = ATTR_RGB_COLOR
+    _color_attr = LightServiceArgument.RGB_COLOR
 
     @property
     def rgb_color(self) -> tuple[int, int, int]:
@@ -482,7 +482,7 @@ class XPWMRGBWLight(XPWMColorLight):
 
     _attr_supported_color_modes = {ColorMode.RGBW, ColorMode.WHITE}
     _channel_count = 4
-    _color_attr = ATTR_RGBW_COLOR
+    _color_attr = LightServiceArgument.RGBW_COLOR
 
     @property
     def color_mode(self) -> ColorMode:
@@ -493,9 +493,15 @@ class XPWMRGBWLight(XPWMColorLight):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on the white channel alone in white mode, else the light."""
-        if ATTR_WHITE in kwargs:
+        if LightServiceArgument.WHITE in kwargs:
             await self._async_set_channels(
-                dict(zip(self._channels, (0, 0, 0, kwargs[ATTR_WHITE]), strict=True))
+                dict(
+                    zip(
+                        self._channels,
+                        (0, 0, 0, kwargs[LightServiceArgument.WHITE]),
+                        strict=True,
+                    )
+                )
             )
         else:
             await super().async_turn_on(**kwargs)
