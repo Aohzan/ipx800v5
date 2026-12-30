@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.1](https://github.com/Aohzan/ipx800v5/compare/2.5.0...2.5.1) (2026-12-30)
+
+### Bug Fixes
+
+* replace the deprecated home assistant constants ([1c0ce20](https://github.com/Aohzan/ipx800v5/commit/1c0ce209014d8f7bac44baf8c136143fa58dac0f))
+
 ## [2.5.0](https://github.com/Aohzan/ipx800v5/compare/2.4.2...2.5.0) (2026-12-12)
 
 ### Features
