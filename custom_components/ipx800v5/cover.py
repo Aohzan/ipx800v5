@@ -6,10 +6,10 @@ from typing import Any
 from pypx800v5 import EXT_X4VR, IPX800, X4VR
 
 from homeassistant.components.cover import (
-    ATTR_POSITION,
     CoverDeviceClass,
     CoverEntity,
     CoverEntityFeature,
+    CoverServiceArgument,
 )
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -94,7 +94,7 @@ class X4VRCover(IpxEntity, CoverEntity):
 
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Set the cover to a specific position."""
-        await self.control.set_position(kwargs[ATTR_POSITION])
+        await self.control.set_position(kwargs[CoverServiceArgument.POSITION])
         await self.coordinator.async_request_refresh()
 
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:

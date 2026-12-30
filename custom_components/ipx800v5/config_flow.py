@@ -41,7 +41,6 @@ from homeassistant.helpers.device_registry import (
     async_get as async_get_device_registry,
     format_mac,
 )
-from homeassistant.helpers.typing import UNDEFINED
 
 from .const import (
     CONF_COMPONENT,
@@ -204,7 +203,7 @@ class IpxConfigFlow(ConfigFlow, domain=DOMAIN):
                     # The default title is the host
                     title=new_config[CONF_HOST]
                     if entry.title == config[CONF_HOST]
-                    else UNDEFINED,
+                    else entry.title,
                     data_updates=user_input,
                     options={
                         key: value
