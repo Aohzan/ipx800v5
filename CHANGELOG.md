@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.2](https://github.com/Aohzan/ipx800v5/compare/2.5.1...2.5.2) (2026-12-30)
+
+### Bug Fixes
+
+* install from the release archive ([#57](https://github.com/Aohzan/ipx800v5/issues/57)) ([d5f9ebb](https://github.com/Aohzan/ipx800v5/commit/d5f9ebb58f0511719eecc048954cc83ba72acca4))
+
 ## [2.5.1](https://github.com/Aohzan/ipx800v5/compare/2.5.0...2.5.1) (2026-12-30)
 
 ### Bug Fixes
